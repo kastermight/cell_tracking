@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/celltrack"]
+
+[project]
+name = "celltrack"
+version = "0.1.0"
+description = "Detect-and-link cell tracking for the Biohub Cell Tracking During Development Kaggle competition"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+
+dependencies = [
+    # Core image processing + tracking (also all preinstalled on Kaggle).
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "scikit-image>=0.22",
+    "pandas>=2.0",
+    "tqdm>=4.66",
+    # Zarr v3 IO. `tensorstore` is what the Kaggle image ships (no `zarr` pkg
+    # there), so the submission path uses it; `zarr`/`numcodecs` are for local dev.
+    "tensorstore>=0.1.60",
+    "zarr>=3.0",
+    "numcodecs>=0.13",
+    # Kaggle CLI/API for data download and kernel push.
+    "kaggle>=1.6",
+    # Learned-model + official-evaluator stack.
+    "torch>=2.4",
+    "polars>=1.0",
+    "tracksdata @ git+https://github.com/royerlab/tracksdata@main",
+    "tracking-cellmot @ git+https://github.com/royerlab/kaggle-cell-tracking-competition@main",
+]
+
+[project.scripts]
+celltrack-eval = "celltrack.cli.run_dev:main"
+celltrack-sweep = "celltrack.cli.sweep:main"
+celltrack-submit = "celltrack.cli.generate_submission:main"
+celltrack-download = "celltrack.download:main"
+
+[dependency-groups]
+dev = [
+    "jupyter>=1.0",
+    "nbconvert>=7.0",
+    "ipykernel>=6.0",
+    "pytest>=8.0",
+]
+
+[tool.uv]
+# torch CPU wheels by default; override with an index for CUDA on GPU hosts.
+package = true

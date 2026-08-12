@@ -1,0 +1,17 @@
+{
+  "id": "kaster/biohub-cell-tracking-submission",
+  "title": "Biohub Cell Tracking Submission",
+  "code_file": "biohub-cell-tracking-submission.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [
+    "biohub-cell-tracking-during-development"
+  ],
+  "kernel_sources": [],
+  "model_sources": []
+}

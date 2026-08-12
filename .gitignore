@@ -1,0 +1,9 @@
+.venv/
+data/
+.cache/
+out_geffs*/
+external/
+*.pyc
+__pycache__/
+submission*.csv
+kaggle_*/out/
