@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell Tracking — Training Report</title>
+<style>
+  :root { --bg:#0b1020; --card:#131a2e; --ink:#e5e9f0; --muted:#94a3b8; --line:#243049; --accent:#22c55e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:linear-gradient(180deg,#0b1020,#0e1428); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:30px; margin:0 0 4px; letter-spacing:-.5px; }
+  h2 { font-size:20px; margin:38px 0 14px; letter-spacing:-.3px; }
+  .sub { color:var(--muted); margin:0 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin:16px 0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; text-align:center; }
+  .kpi .v { font-size:26px; font-weight:700; color:var(--accent); }
+  .kpi .l { color:var(--muted); font-size:12px; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  code { background:#0b1226; padding:2px 6px; border-radius:5px; color:#a5b4fc; font-size:12px; }
+  .chart { width:100%; height:auto; }
+  .grid { stroke:#22304a; stroke-width:1; }
+  .ylab { fill:var(--muted); font-size:10px; text-anchor:end; }
+  .xlab { fill:var(--muted); font-size:10px; text-anchor:middle; }
+  .axistitle { fill:var(--muted); font-size:11px; text-anchor:middle; }
+  .legend { fill:var(--ink); font-size:11px; }
+  .barval { fill:var(--muted); font-size:9px; text-anchor:middle; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px; }
+  .barwrap { position:relative; background:#0b1226; border-radius:6px; height:22px; min-width:220px; }
+  .bar { background:linear-gradient(90deg,#6366f1,#22c55e); height:100%; border-radius:6px; }
+  .barnum { position:absolute; right:8px; top:2px; font-size:12px; font-weight:600; }
+  .tag { font-size:11px; color:var(--muted); }
+  .tag.best { color:#22c55e; font-weight:700; }
+  .tag.break { color:#38bdf8; font-weight:600; }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .node { background:#0b1226; border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:12.5px; }
+  .arrow { color:var(--muted); }
+  .foot { color:var(--muted); font-size:12px; margin-top:30px; text-align:center; }
+  @media(max-width:720px){ .grid2,.kpis{grid-template-columns:1fr;} }
+</style></head>
+<body><div class="wrap">
+  <h1>Cell Tracking — Training Report</h1>
+  <p class="sub">Biohub "Cell Tracking During Development" · 3D+time zebrafish microscopy · generated 2026-08-13 16:36</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">3D U-Net</div><div class="l">architecture</div></div>
+    <div class="kpi"><div class="v">1.40M</div><div class="l">parameters</div></div>
+    <div class="kpi"><div class="v">0.402→0.722</div><div class="l">held-out score</div></div>
+    <div class="kpi"><div class="v">Tesla T4</div><div class="l">GPU</div></div>
+  </div>
+
+  <h2>Is it a neural network? Yes — a 3D U-Net heatmap regressor</h2>
+  <div class="card">
+    <p style="margin-top:0">The detector is a fully-convolutional <b>3D U-Net</b> that takes a normalized
+    <code>(Z=64, Y=256, X=256)</code> volume (one timepoint) and regresses a per-voxel
+    <b>cell-center heatmap</b> in <code>[0,1]</code>. Cell detections are the local maxima of that heatmap;
+    they are then linked across time into a tracking graph. It is trained <b>point-supervised</b> (only cell
+    centroids are labeled) with a balanced positive-unlabeled loss designed for the competition's
+    <b>dim, sparsely-labeled</b> cells.</p>
+    <div class="flow">
+      <span class="node">input 1×64×256×256</span><span class="arrow">→</span>
+      <span class="node">enc 16</span><span class="arrow">→</span>
+      <span class="node">enc 32</span><span class="arrow">→</span>
+      <span class="node">enc 64</span><span class="arrow">→</span>
+      <span class="node">bottleneck 128</span><span class="arrow">→</span>
+      <span class="node">dec 64</span><span class="arrow">→</span>
+      <span class="node">dec 32</span><span class="arrow">→</span>
+      <span class="node">dec 16</span><span class="arrow">→</span>
+      <span class="node">1×1×1 conv + sigmoid → heatmap</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2 style="margin-top:0">Configuration</h2>
+      <table>
+        <tr><th>Setting</th><th>Value</th></tr>
+        <tr><td>Architecture</td><td>3D U-Net, 3 down/up levels</td></tr>
+        <tr><td>Base channels</td><td>16 (→32→64→128)</td></tr>
+        <tr><td>Conv blocks</td><td>2× (Conv3d 3³ + GroupNorm + ReLU)</td></tr>
+        <tr><td>Downsample</td><td>MaxPool3d(2); Up: ConvTranspose3d</td></tr>
+        <tr><td>Output</td><td>1-channel sigmoid heatmap</td></tr>
+        <tr><td>Parameters</td><td>1,401,265</td></tr>
+        <tr><td>Input patch</td><td>32×96×96 (train), tiled full vol (infer)</td></tr>
+        <tr><td>Loss</td><td>balanced positive-unlabeled MSE</td></tr>
+        <tr><td>Optimizer</td><td>AdamW, lr 1e-3, wd 1e-4</td></tr>
+        <tr><td>Precision</td><td>AMP (mixed) on CUDA</td></tr>
+        <tr><td>Norm</td><td>robust median/IQR (dim-cell preserving)</td></tr>
+        <tr><td>Split</td><td>embryo-disjoint (train 6bba / val 44b6)</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Parameters by module</h2>
+      <svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg" class="chart"><line x1="54" y1="286.0" x2="666" y2="286.0" class="grid"/><text x="46" y="290.0" class="ylab">0k</text><line x1="54" y1="228.0" x2="666" y2="228.0" class="grid"/><text x="46" y="232.0" class="ylab">166k</text><line x1="54" y1="170.0" x2="666" y2="170.0" class="grid"/><text x="46" y="174.0" class="ylab">332k</text><line x1="54" y1="112.0" x2="666" y2="112.0" class="grid"/><text x="46" y="116.0" class="ylab">498k</text><line x1="54" y1="54.0" x2="666" y2="54.0" class="grid"/><text x="46" y="58.0" class="ylab">664k</text><rect x="62.9" y="283.4" width="37.8" height="2.6" fill="#6366f1" rx="3"><title>enc1: 7,408</title></rect><text x="81.8" y="277.4" class="barval">7.4k</text><text x="81.8" y="304.0" class="xlab">enc1</text><rect x="118.5" y="271.5" width="37.8" height="14.5" fill="#6366f1" rx="3"><title>enc2: 41,600</title></rect><text x="137.5" y="265.5" class="barval">41.6k</text><text x="137.5" y="304.0" class="xlab">enc2</text><rect x="174.2" y="228.0" width="37.8" height="58.0" fill="#6366f1" rx="3"><title>enc3: 166,144</title></rect><text x="193.1" y="222.0" class="barval">166.1k</text><text x="193.1" y="304.0" class="xlab">enc3</text><rect x="229.8" y="54.0" width="37.8" height="232.0" fill="#6366f1" rx="3"><title>bott: 664,064</title></rect><text x="248.7" y="48.0" class="barval">664.1k</text><text x="248.7" y="304.0" class="xlab">bott</text><rect x="285.4" y="263.1" width="37.8" height="22.9" fill="#6366f1" rx="3"><title>up3: 65,600</title></rect><text x="304.4" y="257.1" class="barval">65.6k</text><text x="304.4" y="304.0" class="xlab">up3</text><rect x="341.1" y="170.0" width="37.8" height="116.0" fill="#6366f1" rx="3"><title>dec3: 332,032</title></rect><text x="360.0" y="164.0" class="barval">332.0k</text><text x="360.0" y="304.0" class="xlab">dec3</text><rect x="396.7" y="280.3" width="37.8" height="5.7" fill="#6366f1" rx="3"><title>up2: 16,416</title></rect><text x="415.6" y="274.3" class="barval">16.4k</text><text x="415.6" y="304.0" class="xlab">up2</text><rect x="452.4" y="257.0" width="37.8" height="29.0" fill="#6366f1" rx="3"><title>dec2: 83,072</title></rect><text x="471.3" y="251.0" class="barval">83.1k</text><text x="471.3" y="304.0" class="xlab">dec2</text><rect x="508.0" y="284.6" width="37.8" height="1.4" fill="#6366f1" rx="3"><title>up1: 4,112</title></rect><text x="526.9" y="278.6" class="barval">4.1k</text><text x="526.9" y="304.0" class="xlab">up1</text><rect x="563.6" y="278.7" width="37.8" height="7.3" fill="#6366f1" rx="3"><title>dec1: 20,800</title></rect><text x="582.5" y="272.7" class="barval">20.8k</text><text x="582.5" y="304.0" class="xlab">dec1</text><rect x="619.3" y="286.0" width="37.8" height="0.0" fill="#6366f1" rx="3"><title>head: 17</title></rect><text x="638.2" y="280.0" class="barval">0.0k</text><text x="638.2" y="304.0" class="xlab">head</text></svg>
+      <table style="margin-top:10px">
+        <tr><th>Module</th><th>Type</th><th>Params</th></tr>
+        <tr><td>enc1</td><td>Sequential</td><td>7,408</td></tr><tr><td>enc2</td><td>Sequential</td><td>41,600</td></tr><tr><td>enc3</td><td>Sequential</td><td>166,144</td></tr><tr><td>bott</td><td>Sequential</td><td>664,064</td></tr><tr><td>up3</td><td>ConvTranspose3d</td><td>65,600</td></tr><tr><td>dec3</td><td>Sequential</td><td>332,032</td></tr><tr><td>up2</td><td>ConvTranspose3d</td><td>16,416</td></tr><tr><td>dec2</td><td>Sequential</td><td>83,072</td></tr><tr><td>up1</td><td>ConvTranspose3d</td><td>4,112</td></tr><tr><td>dec1</td><td>Sequential</td><td>20,800</td></tr><tr><td>head</td><td>Conv3d</td><td>17</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h2>Training curves — best model (dim-tuned)</h2>
+  <div class="card"><svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg" class="chart"><line x1="54" y1="286.0" x2="666" y2="286.0" class="grid"/><text x="46" y="290.0" class="ylab">0.0181</text><line x1="54" y1="228.0" x2="666" y2="228.0" class="grid"/><text x="46" y="232.0" class="ylab">0.0279</text><line x1="54" y1="170.0" x2="666" y2="170.0" class="grid"/><text x="46" y="174.0" class="ylab">0.0377</text><line x1="54" y1="112.0" x2="666" y2="112.0" class="grid"/><text x="46" y="116.0" class="ylab">0.0475</text><line x1="54" y1="54.0" x2="666" y2="54.0" class="grid"/><text x="46" y="58.0" class="ylab">0.0573</text><text x="54.0" y="306" class="xlab">1</text><text x="176.4" y="306" class="xlab">6</text><text x="298.8" y="306" class="xlab">11</text><text x="421.2" y="306" class="xlab">15</text><text x="543.6" y="306" class="xlab">20</text><text x="666.0" y="306" class="xlab">25</text><text x="360.0" y="328" class="axistitle">epoch</text><path d="M54.0,70.0 L79.5,210.3 L105.0,220.5 L130.5,221.2 L156.0,222.3 L181.5,227.6 L207.0,231.6 L232.5,234.6 L258.0,237.1 L283.5,241.4 L309.0,239.9 L334.5,243.3 L360.0,246.0 L385.5,245.9 L411.0,250.2 L436.5,256.7 L462.0,258.6 L487.5,262.7 L513.0,260.8 L538.5,266.8 L564.0,269.0 L589.5,266.4 L615.0,264.7 L640.5,268.8 L666.0,270.0" fill="none" stroke="#22c55e" stroke-width="2.5"/><circle cx="54.0" cy="70.0" r="2.5" fill="#22c55e"/><circle cx="79.5" cy="210.3" r="2.5" fill="#22c55e"/><circle cx="105.0" cy="220.5" r="2.5" fill="#22c55e"/><circle cx="130.5" cy="221.2" r="2.5" fill="#22c55e"/><circle cx="156.0" cy="222.3" r="2.5" fill="#22c55e"/><circle cx="181.5" cy="227.6" r="2.5" fill="#22c55e"/><circle cx="207.0" cy="231.6" r="2.5" fill="#22c55e"/><circle cx="232.5" cy="234.6" r="2.5" fill="#22c55e"/><circle cx="258.0" cy="237.1" r="2.5" fill="#22c55e"/><circle cx="283.5" cy="241.4" r="2.5" fill="#22c55e"/><circle cx="309.0" cy="239.9" r="2.5" fill="#22c55e"/><circle cx="334.5" cy="243.3" r="2.5" fill="#22c55e"/><circle cx="360.0" cy="246.0" r="2.5" fill="#22c55e"/><circle cx="385.5" cy="245.9" r="2.5" fill="#22c55e"/><circle cx="411.0" cy="250.2" r="2.5" fill="#22c55e"/><circle cx="436.5" cy="256.7" r="2.5" fill="#22c55e"/><circle cx="462.0" cy="258.6" r="2.5" fill="#22c55e"/><circle cx="487.5" cy="262.7" r="2.5" fill="#22c55e"/><circle cx="513.0" cy="260.8" r="2.5" fill="#22c55e"/><circle cx="538.5" cy="266.8" r="2.5" fill="#22c55e"/><circle cx="564.0" cy="269.0" r="2.5" fill="#22c55e"/><circle cx="589.5" cy="266.4" r="2.5" fill="#22c55e"/><circle cx="615.0" cy="264.7" r="2.5" fill="#22c55e"/><circle cx="640.5" cy="268.8" r="2.5" fill="#22c55e"/><circle cx="666.0" cy="270.0" r="2.5" fill="#22c55e"/><path d="M54.0,194.3 L79.5,211.9 L105.0,210.8 L130.5,217.8 L156.0,220.6 L181.5,226.9 L207.0,221.5 L232.5,229.8 L258.0,228.2 L283.5,235.0 L309.0,231.8 L334.5,227.3 L360.0,234.8 L385.5,236.0 L411.0,235.5 L436.5,244.1 L462.0,242.9 L487.5,243.8 L513.0,244.6 L538.5,240.1 L564.0,237.9 L589.5,241.7 L615.0,250.4 L640.5,240.8 L666.0,245.4" fill="none" stroke="#f59e0b" stroke-width="2.5"/><circle cx="54.0" cy="194.3" r="2.5" fill="#f59e0b"/><circle cx="79.5" cy="211.9" r="2.5" fill="#f59e0b"/><circle cx="105.0" cy="210.8" r="2.5" fill="#f59e0b"/><circle cx="130.5" cy="217.8" r="2.5" fill="#f59e0b"/><circle cx="156.0" cy="220.6" r="2.5" fill="#f59e0b"/><circle cx="181.5" cy="226.9" r="2.5" fill="#f59e0b"/><circle cx="207.0" cy="221.5" r="2.5" fill="#f59e0b"/><circle cx="232.5" cy="229.8" r="2.5" fill="#f59e0b"/><circle cx="258.0" cy="228.2" r="2.5" fill="#f59e0b"/><circle cx="283.5" cy="235.0" r="2.5" fill="#f59e0b"/><circle cx="309.0" cy="231.8" r="2.5" fill="#f59e0b"/><circle cx="334.5" cy="227.3" r="2.5" fill="#f59e0b"/><circle cx="360.0" cy="234.8" r="2.5" fill="#f59e0b"/><circle cx="385.5" cy="236.0" r="2.5" fill="#f59e0b"/><circle cx="411.0" cy="235.5" r="2.5" fill="#f59e0b"/><circle cx="436.5" cy="244.1" r="2.5" fill="#f59e0b"/><circle cx="462.0" cy="242.9" r="2.5" fill="#f59e0b"/><circle cx="487.5" cy="243.8" r="2.5" fill="#f59e0b"/><circle cx="513.0" cy="244.6" r="2.5" fill="#f59e0b"/><circle cx="538.5" cy="240.1" r="2.5" fill="#f59e0b"/><circle cx="564.0" cy="237.9" r="2.5" fill="#f59e0b"/><circle cx="589.5" cy="241.7" r="2.5" fill="#f59e0b"/><circle cx="615.0" cy="250.4" r="2.5" fill="#f59e0b"/><circle cx="640.5" cy="240.8" r="2.5" fill="#f59e0b"/><circle cx="666.0" cy="245.4" r="2.5" fill="#f59e0b"/><rect x="516" y="51" width="14" height="4" fill="#22c55e"/><text x="536" y="56" class="legend">train loss</text><rect x="516" y="71" width="14" height="4" fill="#f59e0b"/><text x="536" y="76" class="legend">val loss</text></svg>
+    <p class="sub" style="margin-bottom:0">Balanced PU loss; embryo-disjoint validation. Best checkpoint saved on lowest val loss.</p>
+  </div>
+
+  <h2>Validation loss — all training runs</h2>
+  <div class="card"><svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg" class="chart"><line x1="54" y1="286.0" x2="666" y2="286.0" class="grid"/><text x="46" y="290.0" class="ylab">0.0042</text><line x1="54" y1="228.0" x2="666" y2="228.0" class="grid"/><text x="46" y="232.0" class="ylab">0.0121</text><line x1="54" y1="170.0" x2="666" y2="170.0" class="grid"/><text x="46" y="174.0" class="ylab">0.0200</text><line x1="54" y1="112.0" x2="666" y2="112.0" class="grid"/><text x="46" y="116.0" class="ylab">0.0279</text><line x1="54" y1="54.0" x2="666" y2="54.0" class="grid"/><text x="46" y="58.0" class="ylab">0.0357</text><text x="54.0" y="306" class="xlab">1</text><text x="176.4" y="306" class="xlab">6</text><text x="298.8" y="306" class="xlab">11</text><text x="421.2" y="306" class="xlab">15</text><text x="543.6" y="306" class="xlab">20</text><text x="666.0" y="306" class="xlab">25</text><text x="360.0" y="328" class="axistitle">epoch</text><path d="M54.0,92.7 L79.5,213.4 L105.0,242.0 L130.5,256.0 L156.0,262.9 L181.5,259.8 L207.0,262.6 L232.5,264.9 L258.0,266.8 L283.5,265.4 L309.0,265.4 L334.5,265.1 L360.0,265.4 L385.5,262.4 L411.0,261.2 L436.5,269.3 L462.0,265.1 L487.5,268.0 L513.0,262.7 L538.5,270.0" fill="none" stroke="#94a3b8" stroke-width="2.5"/><circle cx="54.0" cy="92.7" r="2.5" fill="#94a3b8"/><circle cx="79.5" cy="213.4" r="2.5" fill="#94a3b8"/><circle cx="105.0" cy="242.0" r="2.5" fill="#94a3b8"/><circle cx="130.5" cy="256.0" r="2.5" fill="#94a3b8"/><circle cx="156.0" cy="262.9" r="2.5" fill="#94a3b8"/><circle cx="181.5" cy="259.8" r="2.5" fill="#94a3b8"/><circle cx="207.0" cy="262.6" r="2.5" fill="#94a3b8"/><circle cx="232.5" cy="264.9" r="2.5" fill="#94a3b8"/><circle cx="258.0" cy="266.8" r="2.5" fill="#94a3b8"/><circle cx="283.5" cy="265.4" r="2.5" fill="#94a3b8"/><circle cx="309.0" cy="265.4" r="2.5" fill="#94a3b8"/><circle cx="334.5" cy="265.1" r="2.5" fill="#94a3b8"/><circle cx="360.0" cy="265.4" r="2.5" fill="#94a3b8"/><circle cx="385.5" cy="262.4" r="2.5" fill="#94a3b8"/><circle cx="411.0" cy="261.2" r="2.5" fill="#94a3b8"/><circle cx="436.5" cy="269.3" r="2.5" fill="#94a3b8"/><circle cx="462.0" cy="265.1" r="2.5" fill="#94a3b8"/><circle cx="487.5" cy="268.0" r="2.5" fill="#94a3b8"/><circle cx="513.0" cy="262.7" r="2.5" fill="#94a3b8"/><circle cx="538.5" cy="270.0" r="2.5" fill="#94a3b8"/><path d="M54.0,215.3 L79.5,249.9 L105.0,256.5 L130.5,261.7 L156.0,262.5 L181.5,259.3 L207.0,260.4 L232.5,261.1 L258.0,265.4 L283.5,259.6 L309.0,263.9 L334.5,262.6 L360.0,260.9 L385.5,261.6 L411.0,261.9" fill="none" stroke="#38bdf8" stroke-width="2.5"/><circle cx="54.0" cy="215.3" r="2.5" fill="#38bdf8"/><circle cx="79.5" cy="249.9" r="2.5" fill="#38bdf8"/><circle cx="105.0" cy="256.5" r="2.5" fill="#38bdf8"/><circle cx="130.5" cy="261.7" r="2.5" fill="#38bdf8"/><circle cx="156.0" cy="262.5" r="2.5" fill="#38bdf8"/><circle cx="181.5" cy="259.3" r="2.5" fill="#38bdf8"/><circle cx="207.0" cy="260.4" r="2.5" fill="#38bdf8"/><circle cx="232.5" cy="261.1" r="2.5" fill="#38bdf8"/><circle cx="258.0" cy="265.4" r="2.5" fill="#38bdf8"/><circle cx="283.5" cy="259.6" r="2.5" fill="#38bdf8"/><circle cx="309.0" cy="263.9" r="2.5" fill="#38bdf8"/><circle cx="334.5" cy="262.6" r="2.5" fill="#38bdf8"/><circle cx="360.0" cy="260.9" r="2.5" fill="#38bdf8"/><circle cx="385.5" cy="261.6" r="2.5" fill="#38bdf8"/><circle cx="411.0" cy="261.9" r="2.5" fill="#38bdf8"/><path d="M54.0,70.0 L79.5,91.9 L105.0,90.5 L130.5,99.2 L156.0,102.7 L181.5,110.6 L207.0,103.8 L232.5,114.1 L258.0,112.2 L283.5,120.6 L309.0,116.7 L334.5,111.0 L360.0,120.4 L385.5,121.9 L411.0,121.3 L436.5,132.0 L462.0,130.5 L487.5,131.6 L513.0,132.5 L538.5,127.0 L564.0,124.2 L589.5,129.0 L615.0,139.7 L640.5,127.8 L666.0,133.6" fill="none" stroke="#22c55e" stroke-width="2.5"/><circle cx="54.0" cy="70.0" r="2.5" fill="#22c55e"/><circle cx="79.5" cy="91.9" r="2.5" fill="#22c55e"/><circle cx="105.0" cy="90.5" r="2.5" fill="#22c55e"/><circle cx="130.5" cy="99.2" r="2.5" fill="#22c55e"/><circle cx="156.0" cy="102.7" r="2.5" fill="#22c55e"/><circle cx="181.5" cy="110.6" r="2.5" fill="#22c55e"/><circle cx="207.0" cy="103.8" r="2.5" fill="#22c55e"/><circle cx="232.5" cy="114.1" r="2.5" fill="#22c55e"/><circle cx="258.0" cy="112.2" r="2.5" fill="#22c55e"/><circle cx="283.5" cy="120.6" r="2.5" fill="#22c55e"/><circle cx="309.0" cy="116.7" r="2.5" fill="#22c55e"/><circle cx="334.5" cy="111.0" r="2.5" fill="#22c55e"/><circle cx="360.0" cy="120.4" r="2.5" fill="#22c55e"/><circle cx="385.5" cy="121.9" r="2.5" fill="#22c55e"/><circle cx="411.0" cy="121.3" r="2.5" fill="#22c55e"/><circle cx="436.5" cy="132.0" r="2.5" fill="#22c55e"/><circle cx="462.0" cy="130.5" r="2.5" fill="#22c55e"/><circle cx="487.5" cy="131.6" r="2.5" fill="#22c55e"/><circle cx="513.0" cy="132.5" r="2.5" fill="#22c55e"/><circle cx="538.5" cy="127.0" r="2.5" fill="#22c55e"/><circle cx="564.0" cy="124.2" r="2.5" fill="#22c55e"/><circle cx="589.5" cy="129.0" r="2.5" fill="#22c55e"/><circle cx="615.0" cy="139.7" r="2.5" fill="#22c55e"/><circle cx="640.5" cy="127.8" r="2.5" fill="#22c55e"/><circle cx="666.0" cy="133.6" r="2.5" fill="#22c55e"/><path d="M54.0,114.0 L79.5,129.5 L105.0,138.0 L130.5,143.2 L156.0,151.1 L181.5,157.1 L207.0,162.4 L232.5,154.0 L258.0,156.7 L283.5,160.6 L309.0,159.6 L334.5,163.1 L360.0,164.4 L385.5,162.4 L411.0,163.5 L436.5,167.2 L462.0,169.4 L487.5,170.4 L513.0,170.8 L538.5,167.9 L564.0,166.6 L589.5,168.3 L615.0,172.1 L640.5,170.6 L666.0,168.1" fill="none" stroke="#f43f5e" stroke-width="2.5"/><circle cx="54.0" cy="114.0" r="2.5" fill="#f43f5e"/><circle cx="79.5" cy="129.5" r="2.5" fill="#f43f5e"/><circle cx="105.0" cy="138.0" r="2.5" fill="#f43f5e"/><circle cx="130.5" cy="143.2" r="2.5" fill="#f43f5e"/><circle cx="156.0" cy="151.1" r="2.5" fill="#f43f5e"/><circle cx="181.5" cy="157.1" r="2.5" fill="#f43f5e"/><circle cx="207.0" cy="162.4" r="2.5" fill="#f43f5e"/><circle cx="232.5" cy="154.0" r="2.5" fill="#f43f5e"/><circle cx="258.0" cy="156.7" r="2.5" fill="#f43f5e"/><circle cx="283.5" cy="160.6" r="2.5" fill="#f43f5e"/><circle cx="309.0" cy="159.6" r="2.5" fill="#f43f5e"/><circle cx="334.5" cy="163.1" r="2.5" fill="#f43f5e"/><circle cx="360.0" cy="164.4" r="2.5" fill="#f43f5e"/><circle cx="385.5" cy="162.4" r="2.5" fill="#f43f5e"/><circle cx="411.0" cy="163.5" r="2.5" fill="#f43f5e"/><circle cx="436.5" cy="167.2" r="2.5" fill="#f43f5e"/><circle cx="462.0" cy="169.4" r="2.5" fill="#f43f5e"/><circle cx="487.5" cy="170.4" r="2.5" fill="#f43f5e"/><circle cx="513.0" cy="170.8" r="2.5" fill="#f43f5e"/><circle cx="538.5" cy="167.9" r="2.5" fill="#f43f5e"/><circle cx="564.0" cy="166.6" r="2.5" fill="#f43f5e"/><circle cx="589.5" cy="168.3" r="2.5" fill="#f43f5e"/><circle cx="615.0" cy="172.1" r="2.5" fill="#f43f5e"/><circle cx="640.5" cy="170.6" r="2.5" fill="#f43f5e"/><circle cx="666.0" cy="168.1" r="2.5" fill="#f43f5e"/><rect x="516" y="51" width="14" height="4" fill="#94a3b8"/><text x="536" y="56" class="legend">Proof-of-concept</text><rect x="516" y="71" width="14" height="4" fill="#38bdf8"/><text x="536" y="76" class="legend">Full data (v1)</text><rect x="516" y="91" width="14" height="4" fill="#22c55e"/><text x="536" y="96" class="legend">Dim-tuned (BEST)</text><rect x="516" y="111" width="14" height="4" fill="#f43f5e"/><text x="536" y="116" class="legend">Precision (failed)</text></svg></div>
+
+  <h2>Training runs</h2>
+  <div class="card"><table>
+    <tr><th>Run</th><th>Checkpoint</th><th>Epochs</th><th>Train samples</th><th>Patch items</th><th>Best val</th><th>Epoch time</th></tr>
+    <tr><td><span class='dot' style='background:#94a3b8'></span>Proof-of-concept</td><td><code>unet.pt</code></td><td>20</td><td>30</td><td>2,919</td><td>0.00638 (ep 20)</td><td>36s</td></tr><tr><td><span class='dot' style='background:#38bdf8'></span>Full data (v1)</td><td><code>unet_full.pt</code></td><td>15</td><td>128</td><td>12,540</td><td>0.00700 (ep 9)</td><td>136s</td></tr><tr><td><span class='dot' style='background:#22c55e'></span>Dim-tuned (BEST)</td><td><code>unet_dim.pt</code></td><td>25</td><td>128</td><td>12,540</td><td>0.02409 (ep 23)</td><td>212s</td></tr><tr><td><span class='dot' style='background:#f43f5e'></span>Precision (failed)</td><td><code>unet_prec.pt</code></td><td>25</td><td>128</td><td>12,540</td><td>0.01969 (ep 23)</td><td>196s</td></tr>
+  </table></div>
+
+  <h2>Score progression (held-out 44b6 embryo)</h2>
+  <div class="card"><table>
+    <tr><th>Pipeline</th><th>Competition score (bar scaled to 0.95 = leaderboard top)</th><th></th></tr>
+    <tr><td>Classical detector + greedy linker</td><td><div class='barwrap'><div class='bar' style='width:42.3%'></div><span class='barnum'>0.402</span></div></td><td><span class='tag '>baseline</span></td></tr><tr><td>Dim-tuned U-Net + greedy</td><td><div class='barwrap'><div class='bar' style='width:72.0%'></div><span class='barnum'>0.684</span></div></td><td><span class='tag break'>detection breakthrough</span></td></tr><tr><td>+ disable false divisions</td><td><div class='barwrap'><div class='bar' style='width:73.7%'></div><span class='barnum'>0.700</span></div></td><td><span class='tag '>post-processing</span></td></tr><tr><td>+ filter short tracks (min_len=3)</td><td><div class='barwrap'><div class='bar' style='width:76.0%'></div><span class='barnum'>0.722</span></div></td><td><span class='tag best'>BEST</span></td></tr>
+  </table>
+  <p class="sub" style="margin-bottom:0">Score = adjusted edge Jaccard + 0.1·division Jaccard. Leaderboard top ≈ 0.949.</p>
+  </div>
+
+  <p class="foot">Self-contained report · no external dependencies · celltrack pipeline</p>
+</div></body></html>
